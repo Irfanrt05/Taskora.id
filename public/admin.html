@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Portal — Taskora.id</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231e4280'/%3E%3Cstop offset='100%25' stop-color='%2309172e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='18' cy='18' r='17' fill='url(%23bg)' stroke='%239ed0ff' stroke-width='1.5'/%3E%3Cpath d='M15.2 9.2V22.2C15.2 24.7 16.9 26.2 19.3 26.2C20.2 26.2 20.9 26 21.4 25.7' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M11.6 14.3H19.4' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='24.6' cy='24.6' r='2.3' fill='%2338bdf8'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+    <style>
+      /* Logo lingkaran berkarakter "t." */
+      .brand-mark {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        border-radius: 50% !important;
+        background:
+          radial-gradient(
+            circle at 30% 25%,
+            rgba(158, 208, 255, 0.24),
+            transparent 62%
+          ),
+          linear-gradient(150deg, #214a91 0%, #0b1d3a 65%, #071326 100%) !important;
+        border: 1.5px solid rgba(158, 208, 255, 0.52);
+        box-shadow:
+          0 8px 20px rgba(4, 12, 28, 0.42),
+          0 0 0 2px rgba(56, 189, 248, 0.14),
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.34);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+
+      .brand-mark::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        border: 1px solid rgba(219, 238, 255, 0.14);
+        pointer-events: none;
+      }
+
+      .brand-logo:hover .brand-mark,
+      .admin-login-brand:hover .brand-mark {
+        transform: translateY(-1px) scale(1.06);
+        border-color: rgba(219, 238, 255, 0.9);
+        box-shadow:
+          0 10px 24px rgba(56, 189, 248, 0.3),
+          0 0 16px rgba(56, 189, 248, 0.26),
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.42);
+      }
+
+      .brand-mark-glyph {
+        position: relative;
+        width: 22px;
+        height: 22px;
+        display: block;
+      }
+
+      .brand-mark-glyph .t-dot-glow {
+        transform-box: fill-box;
+        transform-origin: center;
+        transition:
+          transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+          filter 0.3s ease;
+      }
+
+      .brand-logo:hover .brand-mark-glyph .t-dot-glow,
+      .admin-login-brand:hover .brand-mark-glyph .t-dot-glow {
+        transform: scale(1.22);
+        filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.85));
+      }
+
+      /* Pastikan tombol aksi dan ikon Lucide selalu dapat diklik */
+      .admin-action-btn {
+        position: relative;
+        z-index: 5;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+
+      .admin-action-btn svg {
+        pointer-events: none;
+      }
+
+      .modal-backdrop {
+        display: none;
+        pointer-events: none;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+        pointer-events: auto;
+      }
+    </style>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  </head>
+  <body>
+    <!-- LOGIN VIEW -->
+    <div
+      id="login-view"
+      style="
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: linear-gradient(
+          155deg,
+          var(--old-blue-dark),
+          var(--old-blue)
+        );
+      "
+    >
+      <div
+        style="
+          width: 100%;
+          max-width: 420px;
+          background: #ffffff;
+          color: var(--old-blue);
+          padding: 36px;
+          border-radius: 22px;
+          box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.45);
+        "
+      >
+        <div
+          class="admin-login-brand"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+          "
+        >
+          <span class="brand-mark" aria-hidden="true">
+            <svg
+              class="brand-mark-glyph"
+              viewBox="0 0 28 28"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M11.6 5.5V18.8C11.6 21.4 13.3 22.9 15.8 22.9C16.8 22.9 17.6 22.7 18.2 22.3"
+                stroke="#FFFFFF"
+                stroke-width="2.9"
+                stroke-linecap="round"
+              />
+              <path
+                d="M7.8 10.8H16.2"
+                stroke="#DBEFFF"
+                stroke-width="2.9"
+                stroke-linecap="round"
+              />
+              <circle
+                class="t-dot-glow"
+                cx="21.4"
+                cy="21.3"
+                r="2.1"
+                fill="#38BDF8"
+              />
+            </svg>
+          </span>
+          <span
+            style="
+              font-family: &quot;Montserrat&quot;, sans-serif;
+              font-weight: 800;
+              font-size: 1.25rem;
+            "
+            >Taskora.id Admin</span
+          >
+        </div>
+        <h2 style="font-size: 1.35rem; margin-bottom: 6px">
+          Masuk ke Panel Kontrol
+        </h2>
+        <p
+          style="
+            font-size: 0.88rem;
+            color: var(--slate-600);
+            margin-bottom: 22px;
+          "
+        >
+          Kelola layanan, pesanan, pendapatan, dan struk PDF.
+        </p>
+        <form id="login-form">
+          <div class="form-group">
+            <label>Email Admin</label>
+            <input
+              type="email"
+              id="login-email"
+              class="input-light"
+              placeholder="Taskora@gmail.com"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              id="login-pass"
+              class="input-light"
+              placeholder="••••••••••••"
+              required
+            />
+          </div>
+          <div
+            id="login-error"
+            style="color: #b91c1c; font-size: 0.84rem; margin-bottom: 12px"
+          ></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%">
+            Masuk Dashboard
+          </button>
+        </form>
+        <div style="margin-top: 18px; text-align: center">
+          <a
+            href="/"
+            style="
+              font-size: 0.85rem;
+              color: var(--old-blue-light);
+              text-decoration: none;
+            "
+            >Kembali ke Landing Page</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-view" class="admin-shell" style="display: none">
+      <aside class="admin-sidebar">
+        <div>
+          <a
+            href="/"
+            class="brand-logo"
+            style="margin-bottom: 32px"
+            aria-label="Taskora.id Beranda"
+          >
+            <span class="brand-mark" aria-hidden="true">
+              <svg
+                class="brand-mark-glyph"
+                viewBox="0 0 28 28"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M11.6 5.5V18.8C11.6 21.4 13.3 22.9 15.8 22.9C16.8 22.9 17.6 22.7 18.2 22.3"
+                  stroke="#FFFFFF"
+                  stroke-width="2.9"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M7.8 10.8H16.2"
+                  stroke="#DBEFFF"
+                  stroke-width="2.9"
+                  stroke-linecap="round"
+                />
+                <circle
+                  class="t-dot-glow"
+                  cx="21.4"
+                  cy="21.3"
+                  r="2.1"
+                  fill="#38BDF8"
+                />
+              </svg>
+            </span>
+            <span class="brand-wordmark">
+              <span class="brand-name"
+                >Taskora<span class="brand-tld">.id</span></span
+              >
+            </span>
+          </a>
+          <button
+            type="button"
+            class="admin-nav-btn active"
+            onclick="switchTab('overview', this)"
+          >
+            <i data-lucide="bar-chart-2" width="18"></i> Ringkasan &amp; Grafik
+          </button>
+          <button
+            type="button"
+            class="admin-nav-btn"
+            onclick="switchTab('orders', this)"
+          >
+            <i data-lucide="clipboard-list" width="18"></i> Kelola Pesanan
+          </button>
+          <button
+            type="button"
+            class="admin-nav-btn"
+            onclick="switchTab('services', this)"
+          >
+            <i data-lucide="layers" width="18"></i> Kelola Layanan
+          </button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <a href="/" class="admin-nav-btn" style="text-decoration: none">
+            <i data-lucide="external-link" width="18"></i> Lihat Website
+          </a>
+          <button type="button" class="admin-nav-btn" onclick="logout()">
+            <i data-lucide="log-out" width="18"></i> Keluar
+          </button>
+        </div>
+      </aside>
+
+      <main class="admin-main">
+        <!-- TAB 1: OVERVIEW, GRAFIK & KALKULATOR MANUAL -->
+        <section id="tab-overview">
+          <h2 style="font-size: 1.6rem; margin-bottom: 20px">
+            Ringkasan Keuangan &amp; Performa
+          </h2>
+          <div class="kpi-grid" id="kpi-container"></div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1.5fr 1fr;
+              gap: 22px;
+              margin-bottom: 24px;
+            "
+          >
+            <div class="admin-panel" style="margin-bottom: 0">
+              <h3 style="font-size: 1.05rem; margin-bottom: 14px">
+                Grafik Pendapatan per Pesanan
+              </h3>
+              <canvas id="revenueChart" height="130"></canvas>
+            </div>
+            <div class="admin-panel" style="margin-bottom: 0">
+              <h3 style="font-size: 1.05rem; margin-bottom: 14px">
+                Distribusi Status Pesanan
+              </h3>
+              <canvas id="statusChart" height="180"></canvas>
+            </div>
+          </div>
+
+          <!-- KALKULATOR PENDAPATAN MANUAL -->
+          <div class="admin-panel">
+            <h3 style="font-size: 1.05rem; margin-bottom: 14px">
+              Kalkulator Pendapatan Manual (Simulasi Laba Bersih)
+            </h3>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 14px;
+                align-items: end;
+              "
+            >
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700"
+                  >Total Pemasukan (Rp)</label
+                >
+                <input
+                  type="number"
+                  id="calc-gross"
+                  class="input-light"
+                  value="0"
+                />
+              </div>
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700"
+                  >Biaya Tim / Operasional (Rp)</label
+                >
+                <input
+                  type="number"
+                  id="calc-cost"
+                  class="input-light"
+                  value="0"
+                />
+              </div>
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700"
+                  >Diskon / Potongan (Rp)</label
+                >
+                <input
+                  type="number"
+                  id="calc-disc"
+                  class="input-light"
+                  value="0"
+                />
+              </div>
+              <button
+                type="button"
+                class="btn btn-primary"
+                onclick="calculateManualRevenue()"
+              >
+                Hitung Manual
+              </button>
+            </div>
+            <div
+              id="calc-output"
+              style="
+                margin-top: 16px;
+                padding: 14px;
+                border-radius: 12px;
+                background: var(--blue-ice);
+                font-weight: 700;
+              "
+            ></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: CRUD PESANAN + STRUK PDF -->
+        <section id="tab-orders" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 12px;
+              margin-bottom: 20px;
+            "
+          >
+            <h2 style="font-size: 1.6rem">Manajemen Pesanan Masuk</h2>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm admin-action-btn"
+              onclick="openAdminOrderModal()"
+            >
+              <i data-lucide="plus" width="16"></i> Input Pesanan Manual
+            </button>
+          </div>
+
+          <div class="admin-panel">
+            <div class="table-wrap">
+              <table class="saas-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Pelanggan</th>
+                    <th>Layanan</th>
+                    <th>Nominal</th>
+                    <th>Pembayaran</th>
+                    <th>Status Proses</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CRUD LAYANAN -->
+        <section id="tab-services" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 12px;
+              margin-bottom: 20px;
+            "
+          >
+            <h2 style="font-size: 1.6rem">Manajemen Menu Layanan</h2>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm admin-action-btn"
+              onclick="openServiceModal()"
+            >
+              <i data-lucide="plus" width="16"></i> Tambah Layanan
+            </button>
+          </div>
+
+          <div class="admin-panel">
+            <div class="table-wrap">
+              <table class="saas-table">
+                <thead>
+                  <tr>
+                    <th>Nama Layanan</th>
+                    <th>Kategori</th>
+                    <th>Harga Mulai</th>
+                    <th>Estimasi</th>
+                    <th>Label</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="services-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MODAL INPUT / EDIT PESANAN ADMIN -->
+    <div id="admin-order-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <h3 id="aom-title" style="margin-bottom: 16px">Input Pesanan Baru</h3>
+        <form id="admin-order-form">
+          <input type="hidden" id="aom-id" />
+          <div class="form-group">
+            <label>Kode Pesanan</label>
+            <input
+              type="text"
+              id="aom-code"
+              class="input-light font-mono"
+              placeholder="TSK-2606"
+            />
+          </div>
+          <div class="form-group">
+            <label>Nama Pelanggan</label>
+            <input type="text" id="aom-name" class="input-light" required />
+          </div>
+          <div class="form-group">
+            <label>WhatsApp</label>
+            <input type="text" id="aom-wa" class="input-light" />
+          </div>
+          <div class="form-group">
+            <label>Nama Layanan</label>
+            <input
+              type="text"
+              id="aom-service"
+              list="aom-service-list"
+              class="input-light"
+              required
+            />
+            <datalist id="aom-service-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Nominal Pembayaran (Rp)</label>
+            <input type="number" id="aom-amount" class="input-light" required />
+          </div>
+          <div class="form-group">
+            <label>Metode Pembayaran</label>
+            <select id="aom-payment" class="input-light">
+              <option value="DANA">DANA</option>
+              <option value="GoPay">GoPay</option>
+              <option value="Bank Mandiri">Bank Mandiri</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status Pengerjaan</label>
+            <select id="aom-status" class="input-light">
+              <option value="Pesanan Diterima">Pesanan Diterima</option>
+              <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
+              <option value="Sudah Selesai">Sudah Selesai</option>
+              <option value="Pending">Pending</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Catatan</label>
+            <textarea id="aom-notes" rows="2" class="input-light"></textarea>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <button type="submit" class="btn btn-primary" style="flex: 1">
+              Simpan Pesanan
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              style="color: var(--old-blue); border-color: var(--border-light)"
+              onclick="closeModal('admin-order-modal')"
+            >
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL TAMBAH / EDIT LAYANAN -->
+    <div id="service-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <h3 id="sm-title" style="margin-bottom: 16px">Tambah Layanan</h3>
+        <form id="service-form">
+          <input type="hidden" id="sm-id" />
+          <div class="form-group">
+            <label>Judul Layanan</label>
+            <input type="text" id="sm-name" class="input-light" required />
+          </div>
+          <div class="form-group">
+            <label>Kategori</label>
+            <input
+              type="text"
+              id="sm-category"
+              class="input-light"
+              placeholder="Akademik / Desain & PPT / Teknologi & Data"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Harga Mulai (Rp)</label>
+            <input type="number" id="sm-price" class="input-light" required />
+          </div>
+          <div class="form-group">
+            <label>Satuan</label>
+            <input
+              type="text"
+              id="sm-unit"
+              class="input-light"
+              placeholder="mulai / dokumen"
+            />
+          </div>
+          <div class="form-group">
+            <label>Estimasi Pengerjaan</label>
+            <input
+              type="text"
+              id="sm-turnaround"
+              class="input-light"
+              placeholder="1 - 2 Hari"
+            />
+          </div>
+          <div class="form-group">
+            <label>Badge Label</label>
+            <input
+              type="text"
+              id="sm-badge"
+              class="input-light"
+              placeholder="Terpopuler / Kilat / Pro"
+            />
+          </div>
+          <div class="form-group">
+            <label>Deskripsi</label>
+            <textarea id="sm-desc" rows="2" class="input-light"></textarea>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <button type="submit" class="btn btn-primary" style="flex: 1">
+              Simpan Layanan
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              style="color: var(--old-blue); border-color: var(--border-light)"
+              onclick="closeModal('service-modal')"
+            >
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="/js/admin.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "taskora-id",
+  "version": "1.0.0",
+  "description": "Taskora.id - SaaS Academic Assistance Platform & Admin Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.19.2",
+    "pg": "^8.23.1"
+  }
+}
