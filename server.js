@@ -1,243 +1,119 @@
+require("dotenv").config();
 const express = require("express");
-const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const DATA_DIR = path.join(__dirname, "data");
-const DB_PATH = path.join(DATA_DIR, "db.json");
-
 // Kredensial Admin (bisa di-override lewat environment variable saat deploy)
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "Taskora@gmail.com";
 const ADMIN_PASS = process.env.ADMIN_PASS || "TaskoraHere123";
-const activeTokens = new Set();
+const AUTH_SECRET =
+  process.env.AUTH_SECRET ||
+  crypto
+    .createHash("sha256")
+    .update(`${ADMIN_EMAIL}:${ADMIN_PASS}`)
+    .digest("hex");
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// Data awal (seeding) agar website & grafik admin langsung hidup saat pertama dijalankan
-const defaultData = {
-  services: [
-    {
-      id: "srv-1",
-      title: "Makalah, Esai & Jurnal Ilmiah",
-      category: "Akademik",
-      price: 75000,
-      unit: "mulai / dokumen",
-      turnaround: "1 - 3 Hari",
-      badge: "Terpopuler",
-      icon: "file-text",
-      description:
-        "Penulisan terstruktur dengan referensi jurnal kredibel, format APA/IEEE/Chicago, serta bebas plagiarisme.",
-    },
-    {
-      id: "srv-2",
-      title: "Presentasi PPT & Pitch Deck",
-      category: "Desain & PPT",
-      price: 55000,
-      unit: "mulai / 10 slide",
-      turnaround: "12 - 24 Jam",
-      badge: "Cepat",
-      icon: "presentation",
-      description:
-        "Desain slide modern bergaya korporat maupun akademik lengkap dengan infografis dan catatan presenter.",
-    },
-    {
-      id: "srv-3",
-      title: "Pemrograman Web & Tugas IT",
-      category: "Teknologi & Data",
-      price: 150000,
-      unit: "mulai / proyek",
-      turnaround: "2 - 5 Hari",
-      badge: "Pro",
-      icon: "code-2",
-      description:
-        "Pengerjaan tugas HTML/CSS/JS, Python, Java, PHP, Node.js, hingga perancangan basis data SQL & dokumentasi.",
-    },
-    {
-      id: "srv-4",
-      title: "Olah Data Statistik & SPSS/R",
-      category: "Teknologi & Data",
-      price: 120000,
-      unit: "mulai / uji",
-      turnaround: "1 - 3 Hari",
-      badge: "Akurat",
-      icon: "bar-chart-3",
-      description:
-        "Analisis regresi, validitas, reliabilitas, SEM-PLS, hingga interpretasi tabel siap masuk bab pembahasan.",
-    },
-    {
-      id: "srv-5",
-      title: "Parafrase & Penurunan Turnitin",
-      category: "Akademik",
-      price: 45000,
-      unit: "mulai / 1.000 kata",
-      turnaround: "6 - 24 Jam",
-      badge: "Hemat",
-      icon: "shield-check",
-      description:
-        "Parafrase manual menjaga makna ilmiah untuk menurunkan skor plagiarisme di bawah batas kampus.",
-    },
-    {
-      id: "srv-6",
-      title: "Tugas Sekolah, Rangkuman & Resume",
-      category: "Sekolah",
-      price: 35000,
-      unit: "mulai / tugas",
-      turnaround: "6 - 12 Jam",
-      badge: "Kilat",
-      icon: "book-open",
-      description:
-        "Penyelesaian soal latihan SMA/SMK, rangkuman buku/jurnal, serta penyusunan laporan praktikum rapi.",
-    },
-  ],
-  orders: [
-    {
-      id: "ord-101",
-      orderCode: "TSK-2601",
-      customerName: "Nadia Putri",
-      whatsapp: "081299881122",
-      serviceTitle: "Makalah, Esai & Jurnal Ilmiah",
-      notes: "Makalah Manajemen Strategis 12 halaman, format APA 7.",
-      amount: 125000,
-      paymentMethod: "DANA",
-      status: "Sudah Selesai",
-      createdAt: "2026-11-28T09:15:00.000Z",
-    },
-    {
-      id: "ord-102",
-      orderCode: "TSK-2602",
-      customerName: "Raka Pratama",
-      whatsapp: "085611223344",
-      serviceTitle: "Pemrograman Web & Tugas IT",
-      notes: "CRUD Inventaris barang menggunakan Node.js & Express.",
-      amount: 275000,
-      paymentMethod: "Bank Mandiri",
-      status: "Sedang Dikerjakan",
-      createdAt: "2026-12-01T14:30:00.000Z",
-    },
-    {
-      id: "ord-103",
-      orderCode: "TSK-2603",
-      customerName: "Aulia Rahma",
-      whatsapp: "081377665544",
-      serviceTitle: "Presentasi PPT & Pitch Deck",
-      notes: "18 slide tema minimalis biru untuk seminar proposal.",
-      amount: 95000,
-      paymentMethod: "GoPay",
-      status: "Pesanan Diterima",
-      createdAt: "2026-12-03T11:05:00.000Z",
-    },
-    {
-      id: "ord-104",
-      orderCode: "TSK-2604",
-      customerName: "Dimas Saputra",
-      whatsapp: "082144556677",
-      serviceTitle: "Olah Data Statistik & SPSS/R",
-      notes:
-        "Uji regresi linear berganda 100 responden, menunggu kuesioner final.",
-      amount: 160000,
-      paymentMethod: "Bank Mandiri",
-      status: "Pending",
-      createdAt: "2026-12-04T08:40:00.000Z",
-    },
-    {
-      id: "ord-105",
-      orderCode: "TSK-2605",
-      customerName: "Fajar Nugroho",
-      whatsapp: "087899001122",
-      serviceTitle: "Parafrase & Penurunan Turnitin",
-      notes: "Dibatalkan karena revisi dosen berubah.",
-      amount: 60000,
-      paymentMethod: "DANA",
-      status: "Dibatalkan",
-      createdAt: "2026-12-02T16:20:00.000Z",
-    },
-  ],
-};
-
-function cloneDefaultData() {
-  return JSON.parse(JSON.stringify(defaultData));
+function signAdminToken(email) {
+  const payload = Buffer.from(
+    JSON.stringify({ email, exp: Date.now() + 1000 * 60 * 60 * 24 }),
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", AUTH_SECRET)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
 }
 
-function normalizeDB(parsed) {
-  const base = cloneDefaultData();
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return base;
+function verifyAdminToken(token) {
+  if (!token || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  const expectedSig = crypto
+    .createHmac("sha256", AUTH_SECRET)
+    .update(payload)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (
+    sigBuf.length !== expBuf.length ||
+    !crypto.timingSafeEqual(sigBuf, expBuf)
+  ) {
+    return null;
   }
+
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data.exp || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function mapService(row) {
   return {
-    services: Array.isArray(parsed.services) ? parsed.services : base.services,
-    orders: Array.isArray(parsed.orders) ? parsed.orders : base.orders,
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    price: Number(row.price) || 0,
+    unit: row.unit,
+    turnaround: row.turnaround,
+    badge: row.badge,
+    icon: row.icon,
+    description: row.description,
   };
 }
 
-function writeDB(data) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  const normalized = normalizeDB(data);
-  const payload = JSON.stringify(normalized, null, 2);
-  const tempPath = `${DB_PATH}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, payload, "utf-8");
-  fs.renameSync(tempPath, DB_PATH);
+function mapOrder(row) {
+  return {
+    id: row.id,
+    orderCode: row.order_code,
+    customerName: row.customer_name,
+    whatsapp: row.whatsapp,
+    serviceTitle: row.service_title,
+    notes: row.notes,
+    amount: Number(row.amount) || 0,
+    paymentMethod: row.payment_method,
+    status: row.status,
+    createdAt: row.created_at,
+  };
 }
 
-function initDB() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    writeDB(defaultData);
-  }
-}
-
-function readDB() {
-  initDB();
-  try {
-    const raw = fs.readFileSync(DB_PATH, "utf-8").trim();
-    if (!raw) {
-      const seeded = cloneDefaultData();
-      writeDB(seeded);
-      return seeded;
-    }
-    const parsed = JSON.parse(raw);
-    return normalizeDB(parsed);
-  } catch (err) {
-    console.warn(
-      "db.json kosong atau tidak valid, melakukan reset otomatis ke defaultData:",
-      err.message,
+async function generateOrderCode() {
+  for (let i = 0; i < 20; i++) {
+    const code = `TSK-${Math.floor(1000 + Math.random() * 9000)}`;
+    const { rowCount } = await pool.query(
+      "SELECT 1 FROM orders WHERE UPPER(order_code) = UPPER($1) LIMIT 1",
+      [code],
     );
-    const seeded = cloneDefaultData();
-    writeDB(seeded);
-    return seeded;
+    if (rowCount === 0) return code;
   }
-}
-
-function generateOrderCode(existingOrders = []) {
-  const usedCodes = new Set(
-    existingOrders.map((o) => String(o.orderCode || "").toUpperCase()),
-  );
-  let code = "";
-  let attempts = 0;
-  do {
-    const random = Math.floor(1000 + Math.random() * 9000);
-    code = `TSK-${random}`;
-    attempts += 1;
-  } while (usedCodes.has(code) && attempts < 20);
-  return code;
+  return `TSK-${Date.now().toString().slice(-4)}`;
 }
 
 // Middleware proteksi Admin
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  if (!token || !activeTokens.has(token)) {
+  const session = verifyAdminToken(token);
+  if (!session) {
     return res
       .status(401)
       .json({ error: "Akses ditolak. Silakan login kembali." });
   }
+  req.admin = session;
   next();
 }
 
@@ -247,255 +123,377 @@ app.get("/admin", (req, res) => {
 });
 
 // ==================== PUBLIC API ====================
-app.get("/api/services", (req, res) => {
-  const db = readDB();
-  res.json(db.services);
+app.get("/api/services", async (req, res) => {
+  try {
+    const { rows } = await pool.query("SELECT * FROM services ORDER BY id ASC");
+    res.json(rows.map(mapService));
+  } catch (err) {
+    console.error("GET /api/services error:", err);
+    res.status(500).json({ error: "Gagal mengambil data layanan." });
+  }
 });
 
-app.post("/api/orders", (req, res) => {
-  const { customerName, whatsapp, serviceTitle, notes, amount, paymentMethod } =
-    req.body || {};
-  if (
-    !String(customerName || "").trim() ||
-    !String(whatsapp || "").trim() ||
-    !String(serviceTitle || "").trim()
-  ) {
-    return res
-      .status(400)
-      .json({ error: "Nama, WhatsApp, dan layanan wajib diisi." });
+app.post("/api/orders", async (req, res) => {
+  try {
+    const {
+      customerName,
+      whatsapp,
+      serviceTitle,
+      notes,
+      amount,
+      paymentMethod,
+    } = req.body || {};
+    if (
+      !String(customerName || "").trim() ||
+      !String(whatsapp || "").trim() ||
+      !String(serviceTitle || "").trim()
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Nama, WhatsApp, dan layanan wajib diisi." });
+    }
+
+    const id = `ord-${Date.now()}`;
+    const orderCode = await generateOrderCode();
+    const numericAmount = Number(amount);
+    const safeAmount =
+      Number.isFinite(numericAmount) && numericAmount >= 0
+        ? Math.round(numericAmount)
+        : 0;
+
+    const { rows } = await pool.query(
+      `INSERT INTO orders
+        (id, order_code, customer_name, whatsapp, service_title, notes, amount, payment_method, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+       RETURNING *`,
+      [
+        id,
+        orderCode,
+        String(customerName).trim(),
+        String(whatsapp).trim(),
+        String(serviceTitle).trim(),
+        String(notes || "").trim(),
+        safeAmount,
+        String(paymentMethod || "DANA").trim() || "DANA",
+        "Pesanan Diterima",
+      ],
+    );
+
+    res.status(201).json(mapOrder(rows[0]));
+  } catch (err) {
+    console.error("POST /api/orders error:", err);
+    res.status(500).json({ error: "Gagal membuat pesanan." });
   }
-  const db = readDB();
-  const numericAmount = Number(amount);
-  const newOrder = {
-    id: `ord-${Date.now()}`,
-    orderCode: generateOrderCode(db.orders),
-    customerName: String(customerName).trim(),
-    whatsapp: String(whatsapp).trim(),
-    serviceTitle: String(serviceTitle).trim(),
-    notes: String(notes || "").trim(),
-    amount:
-      Number.isFinite(numericAmount) && numericAmount >= 0 ? numericAmount : 0,
-    paymentMethod: String(paymentMethod || "DANA").trim() || "DANA",
-    status: "Pesanan Diterima",
-    createdAt: new Date().toISOString(),
-  };
-  db.orders.unshift(newOrder);
-  writeDB(db);
-  res.status(201).json(newOrder);
 });
 
-app.get("/api/orders/track/:code", (req, res) => {
-  const code = String(req.params.code || "")
-    .trim()
-    .toUpperCase();
-  if (!code) {
-    return res.status(400).json({ error: "Kode pesanan wajib diisi." });
+app.get("/api/orders/track/:code", async (req, res) => {
+  try {
+    const code = String(req.params.code || "")
+      .trim()
+      .toUpperCase();
+    if (!code) {
+      return res.status(400).json({ error: "Kode pesanan wajib diisi." });
+    }
+
+    const { rows } = await pool.query(
+      "SELECT * FROM orders WHERE UPPER(order_code) = $1 LIMIT 1",
+      [code],
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Kode pesanan tidak ditemukan." });
+    }
+
+    const order = mapOrder(rows[0]);
+    res.json({
+      orderCode: order.orderCode,
+      customerName: order.customerName,
+      serviceTitle: order.serviceTitle,
+      amount: order.amount,
+      paymentMethod: order.paymentMethod,
+      status: order.status,
+      createdAt: order.createdAt,
+    });
+  } catch (err) {
+    console.error("GET /api/orders/track/:code error:", err);
+    res.status(500).json({ error: "Gagal melacak pesanan." });
   }
-  const db = readDB();
-  const order = db.orders.find(
-    (o) => String(o.orderCode || "").toUpperCase() === code,
-  );
-  if (!order) {
-    return res.status(404).json({ error: "Kode pesanan tidak ditemukan." });
-  }
-  res.json({
-    orderCode: order.orderCode,
-    customerName: order.customerName,
-    serviceTitle: order.serviceTitle,
-    amount: order.amount,
-    paymentMethod: order.paymentMethod,
-    status: order.status,
-    createdAt: order.createdAt,
-  });
 });
 
 // ==================== ADMIN AUTH API ====================
 app.post("/api/admin/login", (req, res) => {
   const { email, password } = req.body || {};
   if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
-    const token = crypto.randomBytes(24).toString("hex");
-    activeTokens.add(token);
+    const token = signAdminToken(ADMIN_EMAIL);
     return res.json({ token, email: ADMIN_EMAIL });
   }
   res.status(401).json({ error: "Email atau password salah." });
 });
 
 app.post("/api/admin/logout", requireAuth, (req, res) => {
-  const token = (req.headers.authorization || "")
-    .replace(/^Bearer\s+/i, "")
-    .trim();
-  activeTokens.delete(token);
   res.json({ success: true });
 });
 
 // ==================== ADMIN CRUD API ====================
-app.get("/api/admin/dashboard", requireAuth, (req, res) => {
-  const db = readDB();
-  res.json(db);
+app.get("/api/admin/dashboard", requireAuth, async (req, res) => {
+  try {
+    const [srvRes, ordRes] = await Promise.all([
+      pool.query("SELECT * FROM services ORDER BY id ASC"),
+      pool.query("SELECT * FROM orders ORDER BY created_at DESC"),
+    ]);
+    res.json({
+      services: srvRes.rows.map(mapService),
+      orders: ordRes.rows.map(mapOrder),
+    });
+  } catch (err) {
+    console.error("GET /api/admin/dashboard error:", err);
+    res.status(500).json({ error: "Gagal memuat dashboard admin." });
+  }
 });
 
 // CRUD Layanan
-app.post("/api/admin/services", requireAuth, (req, res) => {
-  const { title, category, price, unit, turnaround, badge, icon, description } =
-    req.body || {};
-  if (!String(title || "").trim() || !String(category || "").trim()) {
-    return res
-      .status(400)
-      .json({ error: "Judul dan kategori layanan wajib diisi." });
+app.post("/api/admin/services", requireAuth, async (req, res) => {
+  try {
+    const {
+      title,
+      category,
+      price,
+      unit,
+      turnaround,
+      badge,
+      icon,
+      description,
+    } = req.body || {};
+    if (!String(title || "").trim() || !String(category || "").trim()) {
+      return res
+        .status(400)
+        .json({ error: "Judul dan kategori layanan wajib diisi." });
+    }
+
+    const id = `srv-${Date.now()}`;
+    const numericPrice = Number(price);
+    const safePrice =
+      Number.isFinite(numericPrice) && numericPrice >= 0
+        ? Math.round(numericPrice)
+        : 0;
+
+    const { rows } = await pool.query(
+      `INSERT INTO services
+        (id, title, category, price, unit, turnaround, badge, icon, description)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        id,
+        String(title).trim(),
+        String(category).trim(),
+        safePrice,
+        String(unit || "mulai / tugas").trim(),
+        String(turnaround || "1 - 2 Hari").trim(),
+        String(badge || "Standar").trim(),
+        String(icon || "layers").trim(),
+        String(description || "").trim(),
+      ],
+    );
+
+    res.status(201).json(mapService(rows[0]));
+  } catch (err) {
+    console.error("POST /api/admin/services error:", err);
+    res.status(500).json({ error: "Gagal menambah layanan." });
   }
-  const db = readDB();
-  const numericPrice = Number(price);
-  const newService = {
-    id: `srv-${Date.now()}`,
-    title: String(title).trim(),
-    category: String(category).trim(),
-    price:
-      Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : 0,
-    unit: String(unit || "mulai / tugas").trim(),
-    turnaround: String(turnaround || "1 - 2 Hari").trim(),
-    badge: String(badge || "Standar").trim(),
-    icon: String(icon || "layers").trim(),
-    description: String(description || "").trim(),
-  };
-  db.services.push(newService);
-  writeDB(db);
-  res.status(201).json(newService);
 });
 
-app.put("/api/admin/services/:id", requireAuth, (req, res) => {
-  const db = readDB();
-  const idx = db.services.findIndex((s) => s.id === req.params.id);
-  if (idx === -1) {
-    return res.status(404).json({ error: "Layanan tidak ditemukan." });
+app.put("/api/admin/services/:id", requireAuth, async (req, res) => {
+  try {
+    const { rows: existingRows } = await pool.query(
+      "SELECT * FROM services WHERE id = $1 LIMIT 1",
+      [req.params.id],
+    );
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: "Layanan tidak ditemukan." });
+    }
+
+    const current = existingRows[0];
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const nextPrice =
+      body.price !== undefined ? Number(body.price) : Number(current.price);
+    const safePrice =
+      Number.isFinite(nextPrice) && nextPrice >= 0
+        ? Math.round(nextPrice)
+        : Number(current.price);
+
+    const { rows } = await pool.query(
+      `UPDATE services
+       SET title = $1,
+           category = $2,
+           price = $3,
+           unit = $4,
+           turnaround = $5,
+           badge = $6,
+           icon = $7,
+           description = $8
+       WHERE id = $9
+       RETURNING *`,
+      [
+        body.title !== undefined ? String(body.title).trim() : current.title,
+        body.category !== undefined
+          ? String(body.category).trim()
+          : current.category,
+        safePrice,
+        body.unit !== undefined ? String(body.unit).trim() : current.unit,
+        body.turnaround !== undefined
+          ? String(body.turnaround).trim()
+          : current.turnaround,
+        body.badge !== undefined ? String(body.badge).trim() : current.badge,
+        body.icon !== undefined ? String(body.icon).trim() : current.icon,
+        body.description !== undefined
+          ? String(body.description).trim()
+          : current.description,
+        req.params.id,
+      ],
+    );
+
+    res.json(mapService(rows[0]));
+  } catch (err) {
+    console.error("PUT /api/admin/services/:id error:", err);
+    res.status(500).json({ error: "Gagal memperbarui layanan." });
   }
-
-  const current = db.services[idx];
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const nextPrice =
-    body.price !== undefined ? Number(body.price) : Number(current.price);
-
-  db.services[idx] = {
-    ...current,
-    title: body.title !== undefined ? String(body.title).trim() : current.title,
-    category:
-      body.category !== undefined
-        ? String(body.category).trim()
-        : current.category,
-    price:
-      Number.isFinite(nextPrice) && nextPrice >= 0 ? nextPrice : current.price,
-    unit: body.unit !== undefined ? String(body.unit).trim() : current.unit,
-    turnaround:
-      body.turnaround !== undefined
-        ? String(body.turnaround).trim()
-        : current.turnaround,
-    badge: body.badge !== undefined ? String(body.badge).trim() : current.badge,
-    icon: body.icon !== undefined ? String(body.icon).trim() : current.icon,
-    description:
-      body.description !== undefined
-        ? String(body.description).trim()
-        : current.description,
-  };
-  writeDB(db);
-  res.json(db.services[idx]);
 });
 
-app.delete("/api/admin/services/:id", requireAuth, (req, res) => {
-  const db = readDB();
-  db.services = db.services.filter((s) => s.id !== req.params.id);
-  writeDB(db);
-  res.json({ success: true });
+app.delete("/api/admin/services/:id", requireAuth, async (req, res) => {
+  try {
+    await pool.query("DELETE FROM services WHERE id = $1", [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("DELETE /api/admin/services/:id error:", err);
+    res.status(500).json({ error: "Gagal menghapus layanan." });
+  }
 });
 
 // CRUD Pesanan
-app.post("/api/admin/orders", requireAuth, (req, res) => {
-  const {
-    customerName,
-    whatsapp,
-    serviceTitle,
-    notes,
-    amount,
-    paymentMethod,
-    status,
-  } = req.body || {};
-  if (
-    !String(customerName || "").trim() ||
-    !String(serviceTitle || "").trim()
-  ) {
-    return res
-      .status(400)
-      .json({ error: "Nama pelanggan dan layanan wajib diisi." });
+app.post("/api/admin/orders", requireAuth, async (req, res) => {
+  try {
+    const {
+      customerName,
+      whatsapp,
+      serviceTitle,
+      notes,
+      amount,
+      paymentMethod,
+      status,
+    } = req.body || {};
+    if (
+      !String(customerName || "").trim() ||
+      !String(serviceTitle || "").trim()
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Nama pelanggan dan layanan wajib diisi." });
+    }
+
+    const id = `ord-${Date.now()}`;
+    const orderCode = await generateOrderCode();
+    const numericAmount = Number(amount);
+    const safeAmount =
+      Number.isFinite(numericAmount) && numericAmount >= 0
+        ? Math.round(numericAmount)
+        : 0;
+
+    const { rows } = await pool.query(
+      `INSERT INTO orders
+        (id, order_code, customer_name, whatsapp, service_title, notes, amount, payment_method, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+       RETURNING *`,
+      [
+        id,
+        orderCode,
+        String(customerName).trim(),
+        String(whatsapp || "-").trim(),
+        String(serviceTitle).trim(),
+        String(notes || "").trim(),
+        safeAmount,
+        String(paymentMethod || "DANA").trim() || "DANA",
+        String(status || "Pesanan Diterima").trim() || "Pesanan Diterima",
+      ],
+    );
+
+    res.status(201).json(mapOrder(rows[0]));
+  } catch (err) {
+    console.error("POST /api/admin/orders error:", err);
+    res.status(500).json({ error: "Gagal menambah pesanan." });
   }
-  const db = readDB();
-  const numericAmount = Number(amount);
-  const newOrder = {
-    id: `ord-${Date.now()}`,
-    orderCode: generateOrderCode(db.orders),
-    customerName: String(customerName).trim(),
-    whatsapp: String(whatsapp || "-").trim(),
-    serviceTitle: String(serviceTitle).trim(),
-    notes: String(notes || "").trim(),
-    amount:
-      Number.isFinite(numericAmount) && numericAmount >= 0 ? numericAmount : 0,
-    paymentMethod: String(paymentMethod || "DANA").trim() || "DANA",
-    status: String(status || "Pesanan Diterima").trim() || "Pesanan Diterima",
-    createdAt: new Date().toISOString(),
-  };
-  db.orders.unshift(newOrder);
-  writeDB(db);
-  res.status(201).json(newOrder);
 });
 
-app.put("/api/admin/orders/:id", requireAuth, (req, res) => {
-  const db = readDB();
-  const idx = db.orders.findIndex((o) => o.id === req.params.id);
-  if (idx === -1) {
-    return res.status(404).json({ error: "Pesanan tidak ditemukan." });
-  }
+app.put("/api/admin/orders/:id", requireAuth, async (req, res) => {
+  try {
+    const { rows: existingRows } = await pool.query(
+      "SELECT * FROM orders WHERE id = $1 LIMIT 1",
+      [req.params.id],
+    );
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: "Pesanan tidak ditemukan." });
+    }
 
-  const current = db.orders[idx];
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const nextAmount =
-    body.amount !== undefined ? Number(body.amount) : Number(current.amount);
-
-  db.orders[idx] = {
-    ...current,
-    customerName:
-      body.customerName !== undefined
-        ? String(body.customerName).trim()
-        : current.customerName,
-    whatsapp:
-      body.whatsapp !== undefined
-        ? String(body.whatsapp).trim()
-        : current.whatsapp,
-    serviceTitle:
-      body.serviceTitle !== undefined
-        ? String(body.serviceTitle).trim()
-        : current.serviceTitle,
-    notes: body.notes !== undefined ? String(body.notes).trim() : current.notes,
-    amount:
+    const current = existingRows[0];
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const nextAmount =
+      body.amount !== undefined ? Number(body.amount) : Number(current.amount);
+    const safeAmount =
       Number.isFinite(nextAmount) && nextAmount >= 0
-        ? nextAmount
-        : current.amount,
-    paymentMethod:
-      body.paymentMethod !== undefined
-        ? String(body.paymentMethod).trim()
-        : current.paymentMethod,
-    status:
-      body.status !== undefined ? String(body.status).trim() : current.status,
-  };
-  writeDB(db);
-  res.json(db.orders[idx]);
+        ? Math.round(nextAmount)
+        : Number(current.amount);
+
+    const { rows } = await pool.query(
+      `UPDATE orders
+       SET customer_name = $1,
+           whatsapp = $2,
+           service_title = $3,
+           notes = $4,
+           amount = $5,
+           payment_method = $6,
+           status = $7
+       WHERE id = $8
+       RETURNING *`,
+      [
+        body.customerName !== undefined
+          ? String(body.customerName).trim()
+          : current.customer_name,
+        body.whatsapp !== undefined
+          ? String(body.whatsapp).trim()
+          : current.whatsapp,
+        body.serviceTitle !== undefined
+          ? String(body.serviceTitle).trim()
+          : current.service_title,
+        body.notes !== undefined ? String(body.notes).trim() : current.notes,
+        safeAmount,
+        body.paymentMethod !== undefined
+          ? String(body.paymentMethod).trim()
+          : current.payment_method,
+        body.status !== undefined ? String(body.status).trim() : current.status,
+        req.params.id,
+      ],
+    );
+
+    res.json(mapOrder(rows[0]));
+  } catch (err) {
+    console.error("PUT /api/admin/orders/:id error:", err);
+    res.status(500).json({ error: "Gagal memperbarui pesanan." });
+  }
 });
 
-app.delete("/api/admin/orders/:id", requireAuth, (req, res) => {
-  const db = readDB();
-  db.orders = db.orders.filter((o) => o.id !== req.params.id);
-  writeDB(db);
-  res.json({ success: true });
+app.delete("/api/admin/orders/:id", requireAuth, async (req, res) => {
+  try {
+    await pool.query("DELETE FROM orders WHERE id = $1", [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("DELETE /api/admin/orders/:id error:", err);
+    res.status(500).json({ error: "Gagal menghapus pesanan." });
+  }
 });
 
-initDB();
-app.listen(PORT, () => {
-  console.log(`Taskora.id berjalan di http://localhost:${PORT}`);
-  console.log(`Panel Admin tersedia di http://localhost:${PORT}/admin`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Taskora.id berjalan di http://localhost:${PORT}`);
+    console.log(`Panel Admin tersedia di http://localhost:${PORT}/admin`);
+  });
+}
+
+module.exports = app;
