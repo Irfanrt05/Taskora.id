@@ -404,7 +404,7 @@ button {
 }
 
 /* ==========================================================================
-   FLOATING PILL NAVBAR
+   FLOATING PILL NAVBAR (SUBTLE GLASS SHEEN)
    ========================================================================== */
 .nav-pill-wrapper {
   position: fixed;
@@ -417,16 +417,20 @@ button {
 }
 
 .nav-pill {
+  position: relative;
+  isolation: isolate;
   pointer-events: auto;
   max-width: 1120px;
   margin: 0 auto;
   padding: 10px 14px 10px 20px;
   border-radius: var(--radius-pill);
-  background: rgba(11, 29, 58, 0.84);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(219, 238, 255, 0.16);
-  box-shadow: 0 14px 36px rgba(4, 12, 28, 0.35);
+  background: rgba(11, 29, 58, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(219, 238, 255, 0.12);
+  box-shadow:
+    0 14px 36px rgba(4, 12, 28, 0.36),
+    inset 0 1px 0 rgba(219, 238, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -437,10 +441,66 @@ button {
     border-color var(--transition);
 }
 
+.nav-pill::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(158, 208, 255, 0.22) 45%,
+    rgba(219, 238, 255, 0.68) 50%,
+    rgba(158, 208, 255, 0.22) 55%,
+    transparent 62%,
+    transparent 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.9;
+  animation: navGlassSweep 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.nav-pill > * {
+  position: relative;
+  z-index: 3;
+}
+
+.nav-pill:hover {
+  border-color: rgba(219, 238, 255, 0.22);
+  box-shadow:
+    0 16px 40px rgba(4, 12, 28, 0.42),
+    inset 0 1px 0 rgba(219, 238, 255, 0.22);
+}
+
 .nav-pill.scrolled {
   background: rgba(7, 20, 41, 0.92);
-  border-color: rgba(219, 238, 255, 0.22);
-  box-shadow: 0 18px 42px rgba(4, 12, 28, 0.45);
+  border-color: rgba(219, 238, 255, 0.16);
+  box-shadow:
+    0 18px 42px rgba(4, 12, 28, 0.46),
+    inset 0 1px 0 rgba(219, 238, 255, 0.16);
+}
+
+@keyframes navGlassSweep {
+  0% {
+    background-position: 100% 0;
+  }
+  55%,
+  100% {
+    background-position: 0% 0;
+  }
 }
 
 .brand-logo {
@@ -600,6 +660,14 @@ button {
 
 .mobile-tab:active {
   transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill::before {
+    animation: none;
+    background-position: 50% 0;
+    opacity: 0.45;
+  }
 }
 
 /* ==========================================================================
