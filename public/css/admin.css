@@ -1,7 +1,7 @@
 /* ==========================================================================
    TASKORA.ID — OVERPOWER ADMIN DASHBOARD (/css/admin.css)
    Executive SaaS Aesthetic: Deep Old Blue × Luminous Blue Ice
-   Fully Responsive: Desktop, Tablet & Mobile
+   Fully Responsive: Desktop Sidebar, Tablet Topbar, Mobile Icon Tab Bar
    ========================================================================== */
 
 :root {
@@ -19,6 +19,7 @@
   --border-dark: rgba(219, 238, 255, 0.12);
 
   --admin-sidebar-w: 272px;
+  --mobile-tabbar-h: 64px;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
@@ -62,6 +63,17 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -167,6 +179,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
+  max-width: 100%;
   overflow-x: clip;
   background: var(--blue-ice-soft);
   color: var(--old-blue);
@@ -238,6 +251,7 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 0.22s var(--ease-out),
     color 0.22s var(--ease-out),
@@ -305,6 +319,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   width: calc(100% - var(--admin-sidebar-w));
+  min-width: 0;
   padding: 36px 40px 64px;
   color: var(--old-blue);
   background-color: var(--blue-ice-soft);
@@ -319,7 +334,9 @@
 }
 
 .admin-main > section {
+  width: 100%;
   max-width: 1480px;
+  min-width: 0;
   margin-inline: auto;
   animation: adminFadeUp 0.4s var(--ease-out) both;
 }
@@ -562,6 +579,7 @@
   padding: 26px;
   margin-bottom: 24px;
   box-shadow: var(--shadow-card);
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   transition:
@@ -601,18 +619,49 @@
 }
 
 /* ==========================================================================
-   EXECUTIVE SAAS DATA TABLE
+   EXECUTIVE SAAS DATA TABLE — SMOOTH HORIZONTAL SCROLL
    ========================================================================== */
 .table-wrap {
+  display: block;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   border-radius: 14px;
   border: 1px solid rgba(11, 29, 58, 0.08);
   background: var(--white);
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   scrollbar-width: thin;
-  scrollbar-color: rgba(11, 29, 58, 0.22) transparent;
+  scrollbar-color: rgba(11, 29, 58, 0.26) rgba(11, 29, 58, 0.05);
+}
+
+.table-wrap::-webkit-scrollbar {
+  height: 7px;
+}
+
+.table-wrap::-webkit-scrollbar-track {
+  background: rgba(11, 29, 58, 0.05);
+  border-radius: 99px;
+}
+
+.table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(11, 29, 58, 0.24);
+  border-radius: 99px;
+}
+
+.table-wrap::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.45);
+}
+
+/* Fallback otomatis jika ada tabel tanpa pembungkus .table-wrap */
+.admin-panel:has(> table),
+.admin-panel > div:has(> table) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .saas-table {
@@ -819,6 +868,7 @@
 }
 
 .modal-card {
+  position: relative;
   width: 100%;
   max-width: 520px;
   max-height: calc(100vh - 40px);
@@ -846,7 +896,7 @@
 }
 
 /* ==========================================================================
-   RESPONSIVE BREAKPOINTS (LAPTOP, TABLET & MOBILE)
+   RESPONSIVE BREAKPOINTS (LAPTOP, TABLET & MOBILE ICON TAB BAR)
    ========================================================================== */
 
 /* Laptop / Desktop Kecil */
@@ -870,7 +920,7 @@
   }
 }
 
-/* Tablet & Mobile — Sidebar Berubah Jadi Top Navigation Bar */
+/* Tablet — Sidebar Berubah Jadi Top Navigation Bar */
 @media (max-width: 992px) {
   .admin-sidebar {
     position: relative;
@@ -931,48 +981,341 @@
   }
 }
 
-/* Mobile Menengah */
+/* ==========================================================================
+   MOBILE MODE (<= 768px) — ICON-ONLY BOTTOM TAB BAR & SWIPEABLE TABLES
+   ========================================================================== */
 @media (max-width: 768px) {
-  .admin-main {
-    padding: 20px 16px 44px;
+  /* Bottom Tab Bar Fixed di Bawah Layar (Ikon Saja, Tanpa Teks) */
+  .admin-sidebar {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1100;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-right: none;
+    border-bottom: none;
+    border-top: 1px solid rgba(219, 238, 255, 0.16);
+    border-radius: 18px 18px 0 0;
+    background: rgba(7, 20, 41, 0.95);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 -10px 30px -8px rgba(5, 15, 32, 0.48);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
   }
 
-  /* Header section (judul + tombol Tambah) otomatis wrap agar tidak berdesakan */
+  .admin-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Sembunyikan logo brand di bottom tab bar */
+  .admin-sidebar .brand-logo {
+    display: none !important;
+  }
+
+  /* Ratakan semua tombol menu & utilitas dalam 1 baris tab bar */
+  .admin-sidebar > div:first-child,
+  .admin-sidebar > div:last-child,
+  .admin-sidebar nav {
+    display: contents !important;
+  }
+
+  /* Tombol Bottom Tab Bar: Tampilkan Ikon/Logo Saja Tanpa Keterangan Teks */
+  .admin-nav-btn {
+    flex: 1 1 0;
+    min-width: 44px;
+    max-width: 68px;
+    min-height: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 10px 6px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    text-align: center;
+    color: rgba(219, 238, 255, 0.72);
+  }
+
+  /* Sembunyikan span label jika teks dibungkus span */
+  .admin-nav-btn > span:not(:has(svg)) {
+    display: none !important;
+  }
+
+  .admin-nav-btn svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .admin-nav-btn i {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .admin-nav-btn:hover {
+    transform: none;
+    background: rgba(219, 238, 255, 0.08);
+  }
+
+  .admin-nav-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* Gaya Tab Aktif pada Bottom Tab Bar */
+  .admin-nav-btn.active {
+    background: rgba(219, 238, 255, 0.16);
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transform: none;
+  }
+
+  .admin-nav-btn.active svg {
+    opacity: 1;
+    color: #7dd3fc;
+    transform: scale(1.08);
+  }
+
+  /* Indikator garis bercahaya di tepi atas tab aktif */
+  .admin-nav-btn.active::before {
+    display: block;
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 3px;
+    border-radius: 0 0 99px 99px;
+    background: #38bdf8;
+    box-shadow: 0 2px 10px #38bdf8;
+  }
+
+  /* Tombol Keluar tetap mudah dikenali */
+  .admin-sidebar > div:last-child button.admin-nav-btn {
+    color: rgba(252, 165, 165, 0.88);
+  }
+
+  .admin-sidebar > div:last-child button.admin-nav-btn:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fecaca;
+  }
+
+  /* Ruang Konten Utama + Jarak Aman di Atas Bottom Tab Bar */
+  .admin-main {
+    padding: 18px 14px
+      calc(var(--mobile-tabbar-h) + 28px + env(safe-area-inset-bottom, 0px));
+    min-height: 100dvh;
+  }
+
+  .admin-main h2 {
+    font-size: 1.2rem !important;
+    gap: 8px;
+  }
+
+  .admin-main h2::before {
+    width: 5px;
+    height: 20px;
+  }
+
+  .admin-main h3 {
+    font-size: 0.98rem !important;
+  }
+
+  .admin-main label,
+  .modal-card label {
+    font-size: 0.78rem;
+    margin-bottom: 5px;
+  }
+
+  /* Header section (judul + tombol Tambah) otomatis wrap rapi */
   .admin-main > section > div[style*="display:flex"],
   .admin-main > section > div[style*="display: flex"] {
     flex-wrap: wrap !important;
-    gap: 12px !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
   }
 
-  /* Cegah auto-zoom Safari iOS saat fokus input/select */
-  .input-light,
-  .saas-table select {
-    font-size: 16px;
+  /* KPI Grid 2 Kolom Ringkas di HP */
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
   }
 
-  .saas-table {
-    min-width: 660px;
+  .kpi-grid > div,
+  .kpi-card {
+    padding: 14px 14px;
+    border-radius: 14px;
+    gap: 5px;
   }
 
-  .saas-table thead th {
-    padding: 12px 12px;
+  .kpi-grid > div:hover,
+  .kpi-card:hover {
+    transform: none;
+  }
+
+  .kpi-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+  }
+
+  .kpi-value,
+  .kpi-val {
+    font-size: clamp(1rem, 4.2vw, 1.3rem);
+  }
+
+  .kpi-sub {
     font-size: 0.7rem;
   }
 
-  .saas-table tbody td {
-    padding: 12px 12px;
-    font-size: 0.84rem;
-  }
-
-  .saas-table select {
-    font-size: 0.82rem;
-    padding: 6px 28px 6px 10px;
+  /* Panel & Grafik Lebih Padat */
+  .charts-grid {
+    gap: 14px;
+    margin-bottom: 16px;
   }
 
   .admin-panel {
-    padding: 20px 16px;
-    border-radius: var(--radius-md);
-    margin-bottom: 18px;
+    padding: 16px 14px;
+    border-radius: 15px;
+    margin-bottom: 16px;
+  }
+
+  .admin-panel > h3 {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+
+  .admin-panel canvas {
+    max-height: 240px;
+  }
+
+  /* Input & Tombol Utama */
+  .input-light {
+    font-size: 16px; /* Cegah auto-zoom Safari iOS */
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  .admin-shell .btn-primary,
+  .modal-backdrop .btn-primary {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    border-radius: 11px;
+  }
+
+  #calc-output {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    padding: 12px !important;
+  }
+
+  /* Tabel Mobile: Wajib Bisa Scroll Horizontal dengan Rapi */
+  .table-wrap {
+    border-radius: 12px;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-wrap::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .saas-table {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .saas-table thead th {
+    padding: 10px 12px;
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .saas-table tbody td {
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  #orders-tbody td:first-child,
+  #orders-tbody td:nth-child(4),
+  #services-tbody td:nth-child(3) {
+    font-size: 0.75rem;
+  }
+
+  .saas-table select {
+    font-size: 0.74rem;
+    padding: 5px 24px 5px 9px;
+    background-position: right 7px center;
+    background-size: 12px 12px;
+  }
+
+  .saas-table .status-selesai,
+  .saas-table .status-dikerjakan,
+  .saas-table .status-diterima,
+  .saas-table .status-pending,
+  .saas-table .status-revisi,
+  .saas-table .status-dibatalkan {
+    padding: 4px 8px;
+    font-size: 0.69rem;
+    gap: 4px;
+  }
+
+  .saas-table button,
+  .saas-table .btn-danger,
+  .saas-table .btn-pdf,
+  .saas-table .btn-success {
+    padding: 6px 9px !important;
+    font-size: 0.72rem !important;
+    border-radius: 8px !important;
+    white-space: nowrap;
+  }
+
+  /* Modal Mobile Bergaya Bottom Sheet */
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-card {
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    animation: sheetSlideUp 0.28s var(--ease-out) both;
+  }
+
+  .modal-card::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: -6px auto 14px;
+    border-radius: 99px;
+    background: rgba(11, 29, 58, 0.16);
+  }
+
+  .modal-card h3 {
+    font-size: 1.05rem;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
   }
 
   #login-view::before {
@@ -990,51 +1333,40 @@
   }
 }
 
-/* Mobile Kecil (HP Portrait) */
+/* Mobile Portrait Kecil (<= 576px) */
 @media (max-width: 576px) {
   .admin-sidebar {
-    padding: 14px 14px 16px;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
   }
 
-  /* Navigasi utama jadi grid 2 kolom rapi di layar HP */
-  .admin-sidebar > div:first-child .admin-nav-btn {
-    flex: 1 1 calc(50% - 6px);
-    justify-content: center;
-    padding: 10px 10px;
-    font-size: 0.82rem;
+  .admin-nav-btn {
+    min-width: 42px;
+    min-height: 42px;
+    padding: 9px 4px;
   }
 
-  /* Tombol bawah (Lihat Website & Keluar) sejajar 50% - 50% */
-  .admin-sidebar > div:last-child .admin-nav-btn {
-    flex: 1 1 calc(50% - 6px);
-    justify-content: center;
-    padding: 9px 10px;
-    font-size: 0.82rem;
+  .admin-nav-btn svg {
+    width: 21px;
+    height: 21px;
   }
 
-  .kpi-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    margin-bottom: 20px;
+  .admin-main {
+    padding: 14px 12px
+      calc(var(--mobile-tabbar-h) + 24px + env(safe-area-inset-bottom, 0px));
   }
 
-  .kpi-grid > div,
-  .kpi-card {
-    padding: 16px 18px;
-  }
-
-  .admin-main h2 {
-    font-size: 1.25rem !important;
-  }
-
-  .admin-main h2::before {
-    height: 22px;
+  .admin-panel {
+    padding: 14px 12px;
+    border-radius: 14px;
+    margin-bottom: 14px;
   }
 
   /* Kolom form/kalkulator/modal yang inline grid otomatis jadi 1 kolom */
   .admin-panel [style*="grid-template-columns"],
   .modal-card [style*="grid-template-columns"] {
     grid-template-columns: 1fr !important;
+    gap: 10px !important;
   }
 
   .admin-main > section > div[style*="display:flex"] .btn-primary,
@@ -1043,24 +1375,25 @@
     justify-content: center;
   }
 
-  .modal-backdrop {
-    padding: 12px;
-    align-items: flex-end;
+  .saas-table thead th {
+    padding: 9px 10px;
+    font-size: 0.63rem;
   }
 
-  .modal-card {
-    max-width: 100%;
-    max-height: calc(100dvh - 24px);
-    padding: 20px 16px;
-    border-radius: 18px;
+  .saas-table tbody td {
+    padding: 9px 10px;
+    font-size: 0.76rem;
   }
 
   #login-view {
     padding: 14px;
   }
+}
 
-  #calc-output {
-    font-size: 0.84rem;
+/* Layar Sangat Kecil (<= 360px) */
+@media (max-width: 360px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
   }
 }
 
