@@ -1,6 +1,7 @@
 /* ==========================================================================
    TASKORA.ID — OVERPOWER ADMIN DASHBOARD (/css/admin.css)
    Executive SaaS Aesthetic: Deep Old Blue × Luminous Blue Ice
+   Fully Responsive: Desktop, Tablet & Mobile
    ========================================================================== */
 
 :root {
@@ -28,6 +29,15 @@
   --shadow-card-hover:
     0 4px 12px rgba(11, 29, 58, 0.06), 0 22px 42px -14px rgba(11, 29, 58, 0.16);
   --shadow-glow-blue: 0 12px 30px -8px rgba(37, 99, 235, 0.42);
+}
+
+.admin-shell,
+.admin-shell *,
+#login-view,
+#login-view *,
+.modal-backdrop,
+.modal-backdrop * {
+  box-sizing: border-box;
 }
 
 /* ==========================================================================
@@ -72,6 +82,9 @@
    ========================================================================== */
 #login-view {
   position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
   overflow: hidden;
   isolation: isolate;
 }
@@ -114,6 +127,8 @@
 
 #login-view > div {
   position: relative;
+  width: 100%;
+  max-width: 440px;
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
     0 32px 70px -18px rgba(3, 10, 24, 0.65),
@@ -151,6 +166,8 @@
 .admin-shell {
   min-height: 100vh;
   min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
   background: var(--blue-ice-soft);
   color: var(--old-blue);
 }
@@ -196,6 +213,9 @@
 
 /* Area tombol bawah (Lihat Website & Keluar) */
 .admin-sidebar > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding-top: 16px;
   border-top: 1px solid rgba(219, 238, 255, 0.1);
 }
@@ -215,6 +235,8 @@
   font-weight: 600;
   color: rgba(219, 238, 255, 0.72);
   text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 0.22s var(--ease-out),
@@ -282,6 +304,7 @@
   margin-left: var(--admin-sidebar-w);
   min-height: 100vh;
   min-height: 100dvh;
+  width: calc(100% - var(--admin-sidebar-w));
   padding: 36px 40px 64px;
   color: var(--old-blue);
   background-color: var(--blue-ice-soft);
@@ -296,6 +319,8 @@
 }
 
 .admin-main > section {
+  max-width: 1480px;
+  margin-inline: auto;
   animation: adminFadeUp 0.4s var(--ease-out) both;
 }
 
@@ -392,6 +417,7 @@
 
 .input-light {
   width: 100%;
+  max-width: 100%;
   background: #f8fbff;
   border: 1.5px solid rgba(11, 29, 58, 0.13);
   border-radius: 12px;
@@ -430,6 +456,7 @@
 .kpi-card {
   position: relative;
   overflow: hidden;
+  min-width: 0;
   background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -500,12 +527,13 @@
 .kpi-value,
 .kpi-val {
   font-family: "Montserrat", sans-serif;
-  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--old-blue);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+  word-break: break-word;
 }
 
 .kpi-sub {
@@ -535,9 +563,14 @@
   margin-bottom: 24px;
   box-shadow: var(--shadow-card);
   min-width: 0;
+  max-width: 100%;
   transition:
     border-color 0.25s var(--ease-out),
     box-shadow 0.25s var(--ease-out);
+}
+
+.admin-panel canvas {
+  max-width: 100% !important;
 }
 
 .admin-panel:hover {
@@ -559,6 +592,7 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 0.92rem;
   line-height: 1.65;
+  overflow-wrap: anywhere;
   animation: adminFadeUp 0.3s var(--ease-out);
 }
 
@@ -571,6 +605,7 @@
    ========================================================================== */
 .table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   border-radius: 14px;
   border: 1px solid rgba(11, 29, 58, 0.08);
@@ -582,7 +617,7 @@
 
 .saas-table {
   width: 100%;
-  min-width: 780px;
+  min-width: 760px;
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
@@ -785,7 +820,7 @@
 
 .modal-card {
   width: 100%;
-  max-width: 500px;
+  max-width: 520px;
   max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
@@ -811,11 +846,22 @@
 }
 
 /* ==========================================================================
-   RESPONSIVE BREAKPOINTS
+   RESPONSIVE BREAKPOINTS (LAPTOP, TABLET & MOBILE)
    ========================================================================== */
-@media (max-width: 1150px) {
+
+/* Laptop / Desktop Kecil */
+@media (max-width: 1200px) {
+  :root {
+    --admin-sidebar-w: 240px;
+  }
+
+  .admin-main {
+    padding: 28px 28px 52px;
+  }
+
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
   .charts-grid,
@@ -824,22 +870,25 @@
   }
 }
 
+/* Tablet & Mobile — Sidebar Berubah Jadi Top Navigation Bar */
 @media (max-width: 992px) {
   .admin-sidebar {
-    position: sticky;
-    top: 0;
+    position: relative;
+    top: auto;
+    left: auto;
     bottom: auto;
     width: 100%;
-    padding: 14px 18px;
+    padding: 16px 18px;
     border-right: none;
     border-bottom: 1px solid var(--border-dark);
     gap: 12px;
     box-shadow: 0 10px 28px -12px rgba(5, 15, 32, 0.45);
+    overflow-y: visible;
   }
 
   .admin-sidebar .brand-logo {
-    margin-bottom: 10px !important;
-    padding: 0 0 10px;
+    margin-bottom: 6px !important;
+    padding: 0 0 12px;
     width: 100%;
   }
 
@@ -853,14 +902,17 @@
   .admin-sidebar > div:last-child {
     flex-direction: row !important;
     flex-wrap: wrap;
-    padding-top: 10px;
+    gap: 8px;
+    padding-top: 12px;
   }
 
   .admin-nav-btn {
     width: auto;
+    flex: 0 1 auto;
     margin-bottom: 0;
     padding: 9px 14px;
-    font-size: 0.83rem;
+    font-size: 0.84rem;
+    gap: 8px;
   }
 
   .admin-nav-btn:hover {
@@ -873,26 +925,142 @@
 
   .admin-main {
     margin-left: 0;
-    padding: 24px 18px 44px;
+    width: 100%;
+    min-height: auto;
+    padding: 24px 20px 48px;
   }
 }
 
-@media (max-width: 576px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
+/* Mobile Menengah */
+@media (max-width: 768px) {
+  .admin-main {
+    padding: 20px 16px 44px;
+  }
+
+  /* Header section (judul + tombol Tambah) otomatis wrap agar tidak berdesakan */
+  .admin-main > section > div[style*="display:flex"],
+  .admin-main > section > div[style*="display: flex"] {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+
+  /* Cegah auto-zoom Safari iOS saat fokus input/select */
+  .input-light,
+  .saas-table select {
+    font-size: 16px;
+  }
+
+  .saas-table {
+    min-width: 660px;
+  }
+
+  .saas-table thead th {
+    padding: 12px 12px;
+    font-size: 0.7rem;
+  }
+
+  .saas-table tbody td {
+    padding: 12px 12px;
+    font-size: 0.84rem;
+  }
+
+  .saas-table select {
+    font-size: 0.82rem;
+    padding: 6px 28px 6px 10px;
   }
 
   .admin-panel {
-    padding: 18px 16px;
+    padding: 20px 16px;
     border-radius: var(--radius-md);
+    margin-bottom: 18px;
+  }
+
+  #login-view::before {
+    width: 300px;
+    height: 300px;
+    top: -90px;
+    right: -80px;
+  }
+
+  #login-view::after {
+    width: 260px;
+    height: 260px;
+    bottom: -80px;
+    left: -70px;
+  }
+}
+
+/* Mobile Kecil (HP Portrait) */
+@media (max-width: 576px) {
+  .admin-sidebar {
+    padding: 14px 14px 16px;
+  }
+
+  /* Navigasi utama jadi grid 2 kolom rapi di layar HP */
+  .admin-sidebar > div:first-child .admin-nav-btn {
+    flex: 1 1 calc(50% - 6px);
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 0.82rem;
+  }
+
+  /* Tombol bawah (Lihat Website & Keluar) sejajar 50% - 50% */
+  .admin-sidebar > div:last-child .admin-nav-btn {
+    flex: 1 1 calc(50% - 6px);
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-grid > div,
+  .kpi-card {
+    padding: 16px 18px;
   }
 
   .admin-main h2 {
-    font-size: 1.3rem !important;
+    font-size: 1.25rem !important;
+  }
+
+  .admin-main h2::before {
+    height: 22px;
+  }
+
+  /* Kolom form/kalkulator/modal yang inline grid otomatis jadi 1 kolom */
+  .admin-panel [style*="grid-template-columns"],
+  .modal-card [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-main > section > div[style*="display:flex"] .btn-primary,
+  .admin-main > section > div[style*="display: flex"] .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-end;
   }
 
   .modal-card {
-    padding: 20px;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  #login-view {
+    padding: 14px;
+  }
+
+  #calc-output {
+    font-size: 0.84rem;
   }
 }
 
